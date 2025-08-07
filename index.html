@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Bản tin Tuyên Giáo</title>
+
+  <!-- jQuery -->
+  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+  <!-- Turn.js -->
+  <script src="js/turn.min.js"></script>
+
+  <style>
+    body {
+      background-image: url('background.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: 'Georgia', serif;
+    }
+
+    #flipbook {
+      width: 800px;
+      height: 500px;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+    }
+
+    .page {
+      background-color: white;
+      border: 2px solid red;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+      box-sizing: border-box;
+      border-radius: 4px;
+    }
+
+    .page img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .controls {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    button, input {
+      font-size: 16px;
+      padding: 10px 15px;
+      border: 1px solid #aaa;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #ddd;
+    }
+
+    input[type="number"] {
+      width: 80px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Auto Flip Toggle + Page Jump -->
+  <div class="controls">
+    <button id="prevPage">⬅️ Trang trước</button>
+    <button id="nextPage">Trang sau ➡️</button>
+    <button id="toggleAutoFlip">Bật auto lật</button>
+    <input type="number" id="pageInput" min="1" max="75" placeholder="Trang">
+    <button id="goToPage">Đi tới trang</button>
+  </div>
+
+  <!-- Flipbook -->
+  <div id="flipbook"></div>
+
+  <!-- Âm thanh -->
+  <audio id="flipSound" preload="auto">
+    <source src="page-flip-sound-effect-384077.mp3" type="audio/mp3">
+  </audio>
+
+  <script>
+    $(document).ready(function () {
+      const flipSound = document.getElementById("flipSound");
+      const totalRealPages = 75;
+      const totalPages = 76; // Thêm 1 trang trắng
+
+      // Thêm các trang ảnh
+      for (let i = 1; i <= totalRealPages; i++) {
+        const page = $('<div class="page"><img src="images/' + i + '.jpg"></div>');
+        $('#flipbook').append(page);
+      }
+
+      // Thêm trang trắng số 76
+      $('#flipbook').append('<div class="page"></div>');
+
+      // Khởi tạo flipbook
+      $('#flipbook').turn({
+        width: 800,
+        height: 500,
+        autoCenter: true,
+        display: 'double',
+        when: {
+          turning: function () {
+            flipSound.currentTime = 0;
+            flipSound.play();
+          },
+          turned: function (event, page) {
+            if (page === totalPages) {
+              // Nếu tới trang cuối (76), đợi 500ms rồi quay lại trang 1
+              setTimeout(() => {
+                $('#flipbook').turn('page', 1);
+              }, 500);
+            }
+          }
+        }
+      });
+
+      // Nút điều hướng
+      $('#prevPage').on('click', function () {
+        const currentPage = $('#flipbook').turn('page');
+        if (currentPage === 1) {
+          $('#flipbook').turn('page', totalPages);
+        } else {
+          $('#flipbook').turn('previous');
+        }
+      });
+
+      $('#nextPage').on('click', function () {
+        const currentPage = $('#flipbook').turn('page');
+        if (currentPage === totalPages) {
+          $('#flipbook').turn('page', 1);
+        } else {
+          $('#flipbook').turn('next');
+        }
+      });
+
+      // Nhập số trang để chuyển đến
+      $('#goToPage').on('click', function () {
+        let pageNum = parseInt($('#pageInput').val());
+        if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= totalRealPages) {
+          $('#flipbook').turn('page', pageNum);
+        }
+      });
+
+      // Tự động lật trang
+      let autoFlip = false;
+      let autoFlipInterval;
+
+      $('#toggleAutoFlip').on('click', function () {
+        autoFlip = !autoFlip;
+        $(this).text(autoFlip ? 'Tắt auto lật' : 'Bật auto lật');
+
+        if (autoFlip) {
+          autoFlipInterval = setInterval(() => {
+            const currentPage = $('#flipbook').turn('page');
+            if (currentPage === totalPages) {
+              $('#flipbook').turn('page', 1);
+            } else {
+              $('#flipbook').turn('next');
+            }
+          }, 2000); // 2 giây
+        } else {
+          clearInterval(autoFlipInterval);
+        }
+      });
+
+      // Hỗ trợ bàn phím ← →
+      $(document).keydown(function (e) {
+        const currentPage = $('#flipbook').turn('page');
+        if (e.keyCode === 37) {
+          if (currentPage === 1) {
+            $('#flipbook').turn('page', totalPages);
+          } else {
+            $('#flipbook').turn('previous');
+          }
+        }
+        if (e.keyCode === 39) {
+          if (currentPage === totalPages) {
+            $('#flipbook').turn('page', 1);
+          } else {
+            $('#flipbook').turn('next');
+          }
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
